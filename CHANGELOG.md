@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - fixed: demo: the end screen showed the text "$summary_text" instead of the summary
 - changed: demo: audio_latency is measured from the play() call of the beep (was: from the flip, latency_from_flip now), with play_to_flip, ptb_start_after_play and sync; with sync off it was negative
 - changed: the error for a COM number of 10 or more on a port of an unknown box, and the warnings when the port settings can't be read (BITSI 2015 and 2018 on Windows: the registry key; BITSI 2015 on Linux: the latency timer), have the same layout as the port settings error: what is wrong or could not be read, the settings it should have, and where to check or set them (on Linux the commands to set the latency timer). Message text only; the same text as opensesame-plugin-radboudbox 7.1.4
+- readme: the warnings when the port settings can't be read
 
 ## [0.1.2] - 2026-11-23
 
