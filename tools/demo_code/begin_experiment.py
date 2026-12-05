@@ -40,9 +40,87 @@ if type(soundkey).__name__ != 'RadboudboxSoundSensorGroup':
 for _name, _value in soundkey.parent.portInfo.items():
     thisExp.extraInfo[f'radboudbox_{_name}'] = _value
 
+# Hamming ramp at the start of the beep (Experiment info: hamming)
+_hamming = expInfo.get('hamming', 'yes')
+hamming_on = str(_hamming[0] if isinstance(_hamming, (list, tuple))
+                 else _hamming).lower() != 'no'
+thisExp.extraInfo['hamming'] = 'yes' if hamming_on else 'no'
+_ptb_warned = []
+
+
+def beep_ptb_status(sound):
+    """The PsychPortAudio status of the sound's track (GetStatus), or None
+    when it can't be read (another audio library).
+    """
+    try:
+        return dict(sound.track.status)
+    except Exception as e:
+        if not _ptb_warned:
+            _ptb_warned.append(True)
+            logging.warning(f'Could not read the Psychtoolbox status of the '
+                            f'beep: {e}')
+        return None
+
+
+def ptb_now():
+    """Psychtoolbox's clock (GetSecs), or None without Psychtoolbox."""
+    try:
+        from psychtoolbox import GetSecs
+    except ImportError:
+        return None
+    return GetSecs()
+
+
+def beep_timing(play_call, beep_onset, sensor_time, status):
+    """The timing columns of one beep, in ms (None when not available).
+    play_call: (Routine time, Psychtoolbox time, sync) of the play() call;
+    beep_onset: the flip at which the beep started (Routine time);
+    sensor_time: when the box's S arrived (Routine time); status: the
+    PsychPortAudio status of the beep (GetStatus).
+    """
+    out = dict.fromkeys((
+        'audio_latency', 'play_to_flip', 'latency_from_flip',
+        'ptb_start_after_play', 'ptb_start_delay', 'latency_from_ptb_start',
+        'ptb_predicted_latency', 'ptb_xruns', 'ptb_sample_rate', 'sync'))
+
+    def ms(t):
+        return round(t * 1000, 2)
+    if play_call is None:
+        return out
+    play_time, play_ptb, sync = play_call
+    out['sync'] = 'yes' if sync else 'no'
+    if beep_onset is not None:
+        out['play_to_flip'] = ms(beep_onset - play_time)
+    if sensor_time is not None:
+        out['audio_latency'] = ms(sensor_time - play_time)
+        if beep_onset is not None:
+            out['latency_from_flip'] = ms(sensor_time - beep_onset)
+    if status:
+        start = status.get('StartTime') or 0
+        requested = status.get('RequestedStartTime') or 0
+        if start > 0 and play_ptb is not None:
+            out['ptb_start_after_play'] = ms(start - play_ptb)
+            if out['audio_latency'] is not None:
+                out['latency_from_ptb_start'] = round(
+                    out['audio_latency'] - out['ptb_start_after_play'], 2)
+        # Only with sync: the requested start is the flip
+        if start > 0 and requested > 0:
+            out['ptb_start_delay'] = ms(start - requested)
+        if status.get('PredictedLatency') is not None:
+            out['ptb_predicted_latency'] = ms(status['PredictedLatency'])
+        out['ptb_xruns'] = status.get('XRuns')
+        out['ptb_sample_rate'] = status.get('SampleRate')
+    return out
+
+
+# The last play() call of the beep, set by the wrapper (begin_routine.py);
+# a dict, as the wrapper and this code both run inside run()
+play_calls = {'play_call': None}
+
+
 feedback_on = False
 feedback_text = ''
-summary_text = ''
+summary_text = 'Done!\n\nPress a key to quit'
 # The state of the tester: Builder runs this code inside a function, so
 # the functions below change this object, not global variables
 tester = types.SimpleNamespace(
