@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
 ## [0.1.3] - 2026-12-05
 
 - readme: tested with a BITSI 2018 sound key in the Builder GUI on Debian trixie (the demo hung after the first beep on one of two computers); not confirmed on Windows; PsychoPy Studio only installs plugins from PsychoPy's plugin index
